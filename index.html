@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StegoSecure - LSB Steganography</title>
+
+  <link rel="icon" href="data:,">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-200">
+
+  <!-- LOGIN / SIGNUP PAGE -->
+  <section id="auth-page" class="min-h-screen flex items-center justify-center px-6">
+    <div class="w-full max-w-md bg-slate-900 rounded-3xl p-8 border border-slate-800 shadow-2xl">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 mx-auto bg-gradient-to-br from-purple-500 to-sky-500 rounded-3xl flex items-center justify-center text-3xl">
+          🕉️
+        </div>
+        <h1 class="text-3xl font-bold mt-4">StegoSecure</h1>
+        <p id="auth-subtitle" class="text-slate-400 mt-2">Login to continue</p>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" onsubmit="loginUser(event)" class="space-y-5">
+        <input
+          type="text"
+          id="login-username"
+          placeholder="Username"
+          required
+          class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none focus:border-sky-400">
+
+        <input
+          type="password"
+          id="login-password"
+          placeholder="Password"
+          required
+          class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none focus:border-sky-400">
+
+        <div id="login-error" class="hidden text-red-300 bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3 text-sm"></div>
+
+        <button type="submit" class="w-full bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold py-4 rounded-3xl">
+          Login
+        </button>
+      </form>
+
+      <!-- SIGNUP FORM -->
+      <form id="signup-form" onsubmit="signupUser(event)" class="hidden space-y-5">
+        <input
+          type="text"
+          id="signup-username"
+          placeholder="Create username"
+          required
+          minlength="3"
+          class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none focus:border-emerald-400">
+
+        <input
+          type="password"
+          id="signup-password"
+          placeholder="Create password"
+          required
+          minlength="6"
+          class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none focus:border-emerald-400">
+
+        <input
+          type="password"
+          id="signup-confirm-password"
+          placeholder="Confirm password"
+          required
+          minlength="6"
+          class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none focus:border-emerald-400">
+
+        <div id="signup-error" class="hidden text-red-300 bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3 text-sm"></div>
+
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-4 rounded-3xl">
+          Sign Up
+        </button>
+      </form>
+
+      <button onclick="toggleAuthMode()" id="toggle-auth-btn" class="w-full mt-5 border border-slate-700 hover:border-sky-400 py-4 rounded-3xl">
+        New user? Create account
+      </button>
+
+      <div class="mt-5 text-sm text-slate-400 bg-slate-800 rounded-2xl p-4">
+        Demo login: <b>admin</b> / <b>stego123</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <section id="app-page" class="hidden">
+
+    <header class="bg-slate-900 border-b border-slate-800 py-5">
+      <div class="max-w-7xl mx-auto px-6 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-sky-500 rounded-2xl flex items-center justify-center text-2xl">
+            🕉️
+          </div>
+          <h1 class="text-3xl font-bold">StegoSecure</h1>
+        </div>
+
+        <button onclick="logoutUser()" class="border border-slate-700 hover:border-red-400 px-5 py-2 rounded-full">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+        <!-- EMBED -->
+        <div class="bg-slate-900 rounded-3xl p-8 border border-slate-800">
+          <h2 class="text-2xl font-semibold mb-6">
+            <i class="fas fa-lock text-purple-400"></i> Embed Message
+          </h2>
+
+          <form onsubmit="embedMessage(event)" class="space-y-6">
+            <input type="file" id="embed-image" accept="image/*" required>
+
+            <textarea
+              id="secret-message"
+              rows="3"
+              required
+              placeholder="ENTER YOUR SECRET MESSAGE"
+              class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none"></textarea>
+
+            <input
+              type="password"
+              id="embed-pass"
+              placeholder="Password optional"
+              class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none">
+
+            <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 py-4 rounded-3xl font-bold">
+              Embed Message
+            </button>
+          </form>
+
+          <div id="embed-result" class="hidden mt-6 p-4 bg-slate-800 rounded-3xl"></div>
+        </div>
+
+        <!-- EXTRACT -->
+        <div class="bg-slate-900 rounded-3xl p-8 border border-slate-800">
+          <h2 class="text-2xl font-semibold mb-6">
+            <i class="fas fa-unlock text-emerald-400"></i> Extract Message
+          </h2>
+
+          <form onsubmit="extractMessage(event)" class="space-y-6">
+            <input type="file" id="extract-image" accept="image/*" required>
+
+            <input
+              type="password"
+              id="extract-pass"
+              placeholder="Password if used"
+              class="w-full bg-slate-800 border border-slate-700 rounded-3xl px-6 py-4 outline-none">
+
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 py-4 rounded-3xl font-bold">
+              Extract Message
+            </button>
+          </form>
+
+          <div id="extract-result" class="hidden mt-6 p-6 bg-slate-800 rounded-3xl">
+            <div class="text-emerald-400 mb-2">Extracted Message:</div>
+            <div id="extracted-text" class="whitespace-pre-wrap break-words"></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </section>
+
+  <script>
+    // For local testing, keep this:
+    const BASE_URL = "http://localhost:5000";
+
+    // For Render deployment, use this instead:
+    // const BASE_URL = "https://stegnography-ar22.onrender.com";
+
+    const USERS_KEY = "stegoSecureUsers";
+    const DEMO_USERNAME = "admin";
+    const DEMO_PASSWORD = "stego123";
+
+    let signupMode = false;
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function toggleAuthMode() {
+      signupMode = !signupMode;
+
+      document.getElementById("login-form").classList.toggle("hidden", signupMode);
+      document.getElementById("signup-form").classList.toggle("hidden", !signupMode);
+
+      document.getElementById("auth-subtitle").textContent = signupMode
+        ? "Create a new account"
+        : "Login to continue";
+
+      document.getElementById("toggle-auth-btn").textContent = signupMode
+        ? "Already have account? Login"
+        : "New user? Create account";
+
+      document.getElementById("login-error").classList.add("hidden");
+      document.getElementById("signup-error").classList.add("hidden");
+    }
+
+    function loginUser(event) {
+      event.preventDefault();
+
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value.trim();
+      const users = getUsers();
+
+      const demoLogin = username === DEMO_USERNAME && password === DEMO_PASSWORD;
+      const savedLogin = users[username] === password;
+
+      if (demoLogin || savedLogin) {
+        sessionStorage.setItem("loggedIn", "true");
+        showApp();
+        return;
+      }
+
+      const error = document.getElementById("login-error");
+      error.textContent = "Invalid username or password. Please sign up first.";
+      error.classList.remove("hidden");
+    }
+
+    function signupUser(event) {
+      event.preventDefault();
+
+      const username = document.getElementById("signup-username").value.trim();
+      const password = document.getElementById("signup-password").value.trim();
+      const confirmPassword = document.getElementById("signup-confirm-password").value.trim();
+
+      const error = document.getElementById("signup-error");
+      const users = getUsers();
+
+      error.classList.add("hidden");
+
+      if (username.length < 3) {
+        error.textContent = "Username must be at least 3 characters.";
+        error.classList.remove("hidden");
+        return;
+      }
+
+      if (password.length < 6) {
+        error.textContent = "Password must be at least 6 characters.";
+        error.classList.remove("hidden");
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        error.textContent = "Passwords do not match.";
+        error.classList.remove("hidden");
+        return;
+      }
+
+      if (username === DEMO_USERNAME || users[username]) {
+        error.textContent = "Username already exists.";
+        error.classList.remove("hidden");
+        return;
+      }
+
+      users[username] = password;
+      saveUsers(users);
+
+      alert("Account created successfully. Now login.");
+
+      document.getElementById("login-username").value = username;
+      document.getElementById("login-password").value = password;
+
+      toggleAuthMode();
+    }
+
+    function showApp() {
+      document.getElementById("auth-page").classList.add("hidden");
+      document.getElementById("app-page").classList.remove("hidden");
+    }
+
+    function showAuth() {
+      document.getElementById("auth-page").classList.remove("hidden");
+      document.getElementById("app-page").classList.add("hidden");
+    }
+
+    function logoutUser() {
+      sessionStorage.removeItem("loggedIn");
+      showAuth();
+    }
+
+    async function embedMessage(event) {
+      event.preventDefault();
+
+      const file = document.getElementById("embed-image").files[0];
+      const message = document.getElementById("secret-message").value.trim();
+      const password = document.getElementById("embed-pass").value.trim();
+
+      if (!file) {
+        alert("Please select an image");
+        return;
+      }
+
+      if (!message) {
+        alert("Please enter your secret message");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("image", file);
+      formData.append("message", message);
+
+      if (password) {
+        formData.append("password", password);
+      }
+
+      const resultDiv = document.getElementById("embed-result");
+      resultDiv.classList.remove("hidden");
+      resultDiv.textContent = "Processing...";
+
+      try {
+        const response = await fetch(`${BASE_URL}/embed`, {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.stegoBase64) {
+          const link = document.createElement("a");
+          link.href = `data:image/png;base64,${data.stegoBase64}`;
+          link.download = "stego.png";
+          link.click();
+
+          resultDiv.textContent = "Message embedded and image downloaded.";
+        } else {
+          resultDiv.textContent = data.error || "Embedding failed.";
+        }
+      } catch (err) {
+        resultDiv.textContent = "Error: " + err.message;
+      }
+    }
+
+    async function extractMessage(event) {
+      event.preventDefault();
+
+      const file = document.getElementById("extract-image").files[0];
+      const password = document.getElementById("extract-pass").value.trim();
+
+      if (!file) {
+        alert("Please select an image");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      if (password) {
+        formData.append("password", password);
+      }
+
+      try {
+        const response = await fetch(`${BASE_URL}/extract`, {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        document.getElementById("extract-result").classList.remove("hidden");
+        document.getElementById("extracted-text").textContent = data.message || "No message found.";
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    if (sessionStorage.getItem("loggedIn") === "true") {
+      showApp();
+    } else {
+      showAuth();
+    }
+  </script>
+
+</body>
+
+</html>

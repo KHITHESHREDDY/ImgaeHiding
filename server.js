@@ -1,0 +1,174 @@
+const express = require('express');
+const multer = require('multer');
+const sharp = require('sharp');
+const crypto = require('crypto');
+const cors = require('cors');
+
+const app = express();
+
+app.use(cors());
+
+const upload = multer({ storage: multer.memoryStorage() });
+const DELIMITER = '|||';
+
+function encryptMessage(message, password) {
+  if (!password || password.trim() === '') return message;
+
+  const key = crypto.createHash('sha256').update(password).digest();
+  const iv = crypto.randomBytes(16);
+
+  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+
+  let encrypted = cipher.update(message, 'utf8', 'hex');
+  encrypted += cipher.final('hex');
+
+  return `ENC:${iv.toString('hex')}:${encrypted}`;
+}
+
+function decryptMessage(encryptedData, password) {
+  if (!encryptedData.startsWith('ENC:')) return encryptedData;
+
+  if (!password || password.trim() === '') {
+    return 'Password required';
+  }
+
+  try {
+    const parts = encryptedData.slice(4).split(':');
+
+    if (parts.length !== 2) {
+      return 'Corrupted data';
+    }
+
+    const iv = Buffer.from(parts[0], 'hex');
+    const encryptedHex = parts[1];
+
+    const key = crypto.createHash('sha256').update(password).digest();
+    const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+
+    let decrypted = decipher.update(encryptedHex, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+
+    return decrypted;
+  } catch (err) {
+    return 'Wrong password or corrupted data';
+  }
+}
+
+async function embedHybrid(buffer, message, password = '') {
+  const finalMessage = encryptMessage(message, password);
+  const fullText = finalMessage + DELIMITER;
+
+  const binary = fullText
+    .split('')
+    .map((char) => char.charCodeAt(0).toString(2).padStart(8, '0'))
+    .join('');
+
+  const { data, info } = await sharp(buffer)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const { width, height, channels } = info;
+
+  if (binary.length > data.length) {
+    throw new Error('Message is too large for this image');
+  }
+
+  for (let i = 0; i < binary.length; i++) {
+    data[i] = (data[i] & 0xfe) | Number(binary[i]);
+  }
+
+  const stegoBuffer = await sharp(data, {
+    raw: {
+      width,
+      height,
+      channels
+    }
+  })
+    .png()
+    .toBuffer();
+
+  return stegoBuffer.toString('base64');
+}
+
+async function extractHybrid(buffer, password = '') {
+  const { data } = await sharp(buffer)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  let binary = '';
+
+  for (let i = 0; i < data.length; i++) {
+    binary += (data[i] & 1).toString();
+  }
+
+  let text = '';
+
+  for (let i = 0; i < binary.length; i += 8) {
+    if (i + 8 > binary.length) break;
+
+    text += String.fromCharCode(parseInt(binary.slice(i, i + 8), 2));
+
+    if (text.includes(DELIMITER)) {
+      break;
+    }
+  }
+
+  const delimiterPosition = text.indexOf(DELIMITER);
+
+  if (delimiterPosition === -1) {
+    return 'No hidden message found';
+  }
+
+  const hiddenMessage = text.substring(0, delimiterPosition);
+
+  return decryptMessage(hiddenMessage, password);
+}
+
+app.get('/', (req, res) => {
+  res.send('Backend is LIVE!');
+});
+
+app.post('/embed', upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image uploaded' });
+    }
+
+    const { message = '', password = '' } = req.body;
+
+    if (!message.trim()) {
+      return res.status(400).json({ error: 'Message is required' });
+    }
+
+    const stegoBase64 = await embedHybrid(req.file.buffer, message, password);
+
+    res.json({
+      success: true,
+      stegoBase64
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/extract', upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image uploaded' });
+    }
+
+    const { password = '' } = req.body;
+
+    const message = await extractHybrid(req.file.buffer, password);
+
+    res.json({ message });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
